@@ -1,10 +1,10 @@
-FROM php:7-apache
+FROM php:8.5-apache
 
 # Use the default production configuration
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
-# Update the apt package index
-RUN apt-get update && apt-get upgrade -y && apt-get install -y \
+# Install required OS packages and build headers
+RUN apt-get update && apt-get install -y --no-install-recommends \
     cron \
     git \
     libcurl4-openssl-dev \
@@ -13,7 +13,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y \
     nano \
     && rm -rf /var/lib/apt/lists/*
 
-# Install required packages for PHP
+# Install required PHP extensions
 RUN docker-php-ext-install \
     mysqli \
     curl \
@@ -23,8 +23,9 @@ RUN docker-php-ext-install \
 # Define a workspace
 WORKDIR /var/www/html
 
-# Clone the repository directly into /var/www/html
-RUN git clone https://github.com/magicbug/Cloudlog.git .
+# Clear default Apache files and clone the repository into /var/www/html
+RUN rm -rf /var/www/html/* /var/www/html/.[!.]* /var/www/html/..?* \
+    && git clone --depth 1 https://github.com/magicbug/Cloudlog.git .
 
 # Add script and htaccess
 COPY initial_permissions.sh \
@@ -40,4 +41,3 @@ RUN chmod 0644 /etc/cron.d/cloudlog-cronjobs && crontab /etc/cron.d/cloudlog-cro
 
 # Configure git
 RUN git config --global --add safe.directory /var/www/html && git config --global pull.ff only
-
